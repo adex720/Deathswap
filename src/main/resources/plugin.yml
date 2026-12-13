@@ -1,0 +1,4 @@
+name: Deathswap
+version: '1.0-SNAPSHOT'
+main: com.adex.Deathswap
+api-version: '1.21'
