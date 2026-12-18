@@ -1,0 +1,209 @@
+package com.adex.deathswap.game;
+
+import com.adex.deathswap.Deathswap;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.TypedKey;
+import io.papermc.paper.registry.tag.Tag;
+import io.papermc.paper.registry.tag.TagKey;
+import net.kyori.adventure.key.Key;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Registry;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockType;
+import org.bukkit.entity.Player;
+import org.joml.Vector3d;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Random;
+
+public class Game {
+
+    private final Tag<BlockType> invalidSpawns;
+
+    private final Random random;
+
+    private final ArrayList<Player> players;
+    private final ArrayList<Player> dead;
+    private final ArrayList<Player> nonParticipants;
+
+    private boolean isOn;
+
+    private int spawnSize = 50000;
+
+
+    //TODO: allow customization and setting saving
+    private int minSwapCooldown = 60 * 20;
+    private int maxSwapCooldown = 180 * 20;
+    private int untilSwap;
+
+    public Game() {
+        random = new Random();
+
+        invalidSpawns = getInvalidSpawns();
+
+        players = new ArrayList<>();
+        dead = new ArrayList<>();
+        nonParticipants = new ArrayList<>();
+
+        isOn = false;
+    }
+
+    @SuppressWarnings("PatternValidation")
+    private Tag<BlockType> getInvalidSpawns() {
+        TagKey<BlockType> key = TagKey.create(RegistryKey.BLOCK, Key.key(Deathswap.NAME_LOWER_CASE, "invalid_spawns"));
+        Registry<BlockType> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.BLOCK);
+
+        return registry.getTag(key);
+    }
+
+    public void start(World world) {
+        isOn = true;
+        init(world);
+    }
+
+    public void tick() {
+        if (!isOn) return;
+
+        if (--untilSwap <= 0) swap();
+    }
+
+    public int nextSwapCooldown() {
+        return minSwapCooldown + random.nextInt(maxSwapCooldown - minSwapCooldown + 1);
+    }
+
+    private Vector3d randomValidStartPos(Random random, World world) {
+        int x, y, z;
+        while (true) {
+            x = random.nextInt(spawnSize) - spawnSize / 2;
+            z = random.nextInt(spawnSize) - spawnSize / 2;
+            y = world.getHighestBlockYAt(x, z);
+
+            Block block = world.getBlockAt(x, y, z);
+            TypedKey<BlockType> key = TypedKey.create(RegistryKey.BLOCK, block.getType().key());
+
+            if (!invalidSpawns.contains(key)) break;
+        }
+
+        return new Vector3d(x + 0.5d, y + 1, z + 0.5d);
+    }
+
+    private Location randomStartLocation(Random random, Location current, World world) {
+        Vector3d pos = randomValidStartPos(random, world);
+
+        return new Location(world, pos.x, pos.y, pos.z, current.getYaw(), current.getPitch());
+    }
+
+    private void init(World world) {
+        resetSwapCooldown();
+
+        Collections.shuffle(players);
+
+        for (Player player : players) {
+            teleport(player, randomStartLocation(random, player.getLocation(), world));
+        }
+
+        isOn = true;
+    }
+
+    public void reset() {
+        players.addAll(dead);
+        dead.clear();
+    }
+
+    public void resetSwapCooldown() {
+        untilSwap = nextSwapCooldown();
+    }
+
+    public void swap() {
+        int playerCount = players.size();
+
+        ArrayList<Location> locations = new ArrayList<>(playerCount + 1);
+
+        for (Player player : players) locations.add(player.getLocation());
+        locations.add(players.getFirst().getLocation());
+
+        for (int i = 0; i < playerCount; i++) {
+            Location source = locations.get(i);
+            Location destination = locations.get(i + 1);
+
+            Location teleportLocation = new Location(destination.getWorld(), destination.x(), destination.y(), destination.z(), source.getYaw(), source.getPitch());
+
+            teleport(players.get(i), teleportLocation);
+        }
+
+        resetSwapCooldown();
+    }
+
+    private void teleport(Player player, Location location) {
+        //TODO: handle passengers
+        player.teleport(location);
+    }
+
+    public void playerDied(Player player) {
+        if (!isOn) return;
+
+        if (players.remove(player)) {
+            dead.add(player);
+            playerBecameDead(player);
+        }
+
+        if (players.size() <= 1) {
+
+        }
+    }
+
+    private void playerBecameDead(Player player) {
+        player.setGameMode(GameMode.SPECTATOR);
+    }
+
+    private void playerBecameSpectator(Player player) {
+        player.setGameMode(GameMode.SPECTATOR);
+    }
+
+    public void playerJoined(Player player) {
+        if (isOn) {
+            dead.add(player);
+            playerBecameSpectator(player);
+
+        } else players.add(player);
+    }
+
+    public void playerLeft(Player player) {
+        nonParticipants.remove(player);
+
+        if (isOn && players.contains(player)) playerDied(player);
+        else players.remove(player);
+    }
+
+    public void joinGame(Player player) {
+        nonParticipants.remove(player);
+        playerJoined(player);
+    }
+
+    public void leaveGame(Player player) {
+        playerLeft(player);
+        nonParticipants.add(player);
+
+        playerBecameSpectator(player);
+    }
+
+    public boolean isPlaying(Player player) {
+        return players.contains(player);
+    }
+
+    public boolean isDead(Player player) {
+        return dead.contains(player);
+    }
+
+    public boolean isSpectating(Player player) {
+        return nonParticipants.contains(player);
+    }
+
+    public void setSpawnSize(int spawnSize) {
+        this.spawnSize = spawnSize;
+    }
+}

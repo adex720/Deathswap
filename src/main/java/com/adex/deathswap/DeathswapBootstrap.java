@@ -1,0 +1,32 @@
+package com.adex.deathswap;
+
+import com.adex.deathswap.command.CommandManager;
+import io.papermc.paper.datapack.DatapackRegistrar;
+import io.papermc.paper.plugin.bootstrap.BootstrapContext;
+import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
+import io.papermc.paper.plugin.lifecycle.event.registrar.RegistrarEvent;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
+
+public class DeathswapBootstrap implements PluginBootstrap {
+
+    @Override
+    public void bootstrap(BootstrapContext context) {
+        context.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
+                event -> CommandManager.register(event.registrar()));
+
+        context.getLifecycleManager().registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, this::discoverDatapacks);
+    }
+
+    private void discoverDatapacks(RegistrarEvent<DatapackRegistrar> event) {
+        try {
+            final URI uri = this.getClass().getResource("/deathswap_datapack").toURI();
+            event.registrar().discoverPack(uri, "provided");
+        } catch (URISyntaxException | IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
