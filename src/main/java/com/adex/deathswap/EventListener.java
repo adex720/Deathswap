@@ -25,7 +25,7 @@ public class EventListener implements Listener {
     }
 
     @EventHandler
-    void onServerTickEnd(ServerTickEndEvent event) {
+    public void onServerTickEnd(ServerTickEndEvent event) {
         Deathswap.getGame().tick();
     }
 }

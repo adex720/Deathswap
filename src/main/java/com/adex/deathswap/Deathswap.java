@@ -2,6 +2,9 @@ package com.adex.deathswap;
 
 import com.adex.deathswap.game.Game;
 import io.papermc.paper.datapack.Datapack;
+import org.bukkit.Bukkit;
+import org.bukkit.GameRules;
+import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +25,8 @@ public final class Deathswap extends JavaPlugin {
         GAME = new Game();
 
         this.getServer().getPluginManager().registerEvents(new EventListener(), this);
+
+        initGameRules();
     }
 
     @Override
@@ -43,5 +48,14 @@ public final class Deathswap extends JavaPlugin {
         if (GAME == null) GAME = new Game();
 
         return GAME;
+    }
+
+    private void initGameRules() {
+        Bukkit.getScheduler().runTask(this, () ->
+                this.getServer().getWorlds().forEach(this::initGameRules));
+    }
+
+    private void initGameRules(World world) {
+        world.setGameRule(GameRules.LOCATOR_BAR, false);
     }
 }
