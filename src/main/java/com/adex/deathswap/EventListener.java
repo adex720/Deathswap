@@ -24,12 +24,18 @@ public class EventListener implements Listener {
     }
 
     @EventHandler
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+        Deathswap.getGame().playerRespawn(event);
+    }
+
+    @EventHandler
     public void onServerTickEnd(ServerTickEndEvent event) {
         Deathswap.getGame().tick();
     }
 
     @EventHandler
     public void onPlayerTeleport(PlayerTeleportEvent event) {
+        Deathswap.LOGGER.info("event: {}", event.getTo().y());
         Deathswap.getGame().playerTeleported(event);
     }
 }

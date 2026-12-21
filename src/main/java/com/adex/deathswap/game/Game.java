@@ -16,21 +16,25 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
-import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Random;
 
 public class Game {
 
-    private final Tag<BlockType> invalidSpawns;
+    private final Deathswap deathswap;
+
+    private final HashMap<Player, Location> respawnTeleports;
 
     private final Random random;
+
+    private final Tag<BlockType> invalidSpawns;
 
     private final ArrayList<Player> players;
     private final ArrayList<Player> dead;
@@ -46,7 +50,10 @@ public class Game {
     private int maxSwapCooldown = 180 * 20;
     private int untilSwap = -1;
 
-    public Game() {
+    public Game(Deathswap deathswap) {
+        this.deathswap = deathswap;
+        respawnTeleports = new HashMap<>();
+
         random = new Random();
 
         invalidSpawns = getInvalidSpawns();
@@ -101,24 +108,29 @@ public class Game {
             if (!invalidSpawns.contains(key)) break;
         }
 
+        Deathswap.LOGGER.info("search: {},{},{}", x, y, z);
         return new Vector3d(x + 0.5d, y + 1, z + 0.5d);
     }
 
     private Location randomStartLocation(Random random, Location current, World world) {
         Vector3d pos = randomValidStartPos(random, world);
 
+        Deathswap.LOGGER.info("found: {}", pos.y);
         return new Location(world, pos.x, pos.y, pos.z, current.getYaw(), current.getPitch());
     }
 
     private void init(World world) {
+        respawnTeleports.clear();
         resetSwapCooldown();
 
         Collections.shuffle(players);
 
         for (Player player : players) {
             teleport(player, randomStartLocation(random, player.getLocation(), world));
+            player.setGameMode(GameMode.SURVIVAL);
         }
 
+        world.setTime(10000L);
         isOn = true;
     }
 
@@ -126,6 +138,14 @@ public class Game {
         isOn = false;
         players.addAll(dead);
         dead.clear();
+    }
+
+    public void clear() {
+        isOn = false;
+        players.clear();
+        dead.clear();
+        nonParticipants.clear();
+        respawnTeleports.clear();
     }
 
     public void resetSwapCooldown() {
@@ -153,7 +173,7 @@ public class Game {
     }
 
     private void teleport(Player player, Location location) {
-        player.teleport(location);
+        player.teleportAsync(location);
     }
 
     public void playerDied(Player player) {
@@ -170,6 +190,13 @@ public class Game {
             } else {
                 endGame(null);
             }
+        }
+    }
+
+    public void playerRespawn(PlayerRespawnEvent event) {
+        Location location = respawnTeleports.remove(event.getPlayer());
+        if (location != null) {
+            event.setRespawnLocation(location);
         }
     }
 
@@ -215,6 +242,8 @@ public class Game {
 
     private void playerBecameDead(Player player) {
         player.setGameMode(GameMode.SPECTATOR);
+
+        respawnTeleports.put(player, player.getLocation());
     }
 
     private void playerBecameSpectator(Player player) {

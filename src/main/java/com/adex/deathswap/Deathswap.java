@@ -22,7 +22,7 @@ public final class Deathswap extends JavaPlugin {
     public void onEnable() {
         LOGGER.info("Initializing {}", NAME);
 
-        GAME = new Game();
+        GAME = new Game(this);
 
         this.getServer().getPluginManager().registerEvents(new EventListener(), this);
 
@@ -33,7 +33,7 @@ public final class Deathswap extends JavaPlugin {
     public void onDisable() {
         if (GAME == null) return;
 
-        GAME.reset();
+        GAME.clear();
         GAME = null;
     }
 
@@ -48,8 +48,6 @@ public final class Deathswap extends JavaPlugin {
     }
 
     public static Game getGame() {
-        if (GAME == null) GAME = new Game();
-
         return GAME;
     }
 
