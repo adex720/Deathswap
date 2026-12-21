@@ -7,6 +7,8 @@ import io.papermc.paper.registry.TypedKey;
 import io.papermc.paper.registry.tag.Tag;
 import io.papermc.paper.registry.tag.TagKey;
 import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.title.Title;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Registry;
@@ -16,8 +18,10 @@ import org.bukkit.block.BlockType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Random;
@@ -160,9 +164,49 @@ public class Game {
             playerBecameDead(player);
         }
 
-        if (players.size() <= 1) {
-
+        if (isOver()) {
+            if (!players.isEmpty()) {
+                endGame(players.getFirst());
+            } else {
+                endGame(null);
+            }
         }
+    }
+
+    /**
+     * If `winner` is null, will not display any message on the players
+     *
+     * @param winner winner to be displayed on everyone's screen.
+     */
+    public void endGame(@Nullable Player winner) {
+        if (winner != null) {
+            displayWinMessages(winner);
+
+            //TODO: add scoreboard
+        }
+
+        reset();
+    }
+
+    private void displayWinMessages(Player winner) {
+        MiniMessage mm = MiniMessage.miniMessage();
+
+        Title forWinner = Title.title(mm.deserialize("<white>ROUND ENDED</white>"),
+                mm.deserialize("<green>YOU WON!</green>"));
+
+        winner.showTitle(forWinner);
+
+
+        Title forOthers = Title.title(mm.deserialize("<white>ROUND ENDED</white>"),
+                mm.deserialize("<green>" + winner.getName() + " WON!</green>"));
+
+        ArrayList<Player> others = new ArrayList<>(players);
+        others.remove(winner);
+        others.addAll(dead);
+        others.addAll(nonParticipants);
+
+        for (Player player : others)
+            player.showTitle(forOthers);
     }
 
     public boolean isOver() {
