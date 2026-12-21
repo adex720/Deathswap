@@ -1,6 +1,7 @@
 package com.adex.deathswap.command;
 
 import com.adex.deathswap.Deathswap;
+import com.adex.deathswap.game.Game;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -18,8 +19,18 @@ public class CommandStart {
             return Command.SINGLE_SUCCESS;
         }
 
-        Deathswap.getGame().start(executor.getWorld());
-        sender.sendMessage("Started game");
+        Game game = Deathswap.getGame();
+
+        if (game.isOn()) {
+            sender.sendMessage("You cannot start a new game when one is already active!");
+
+        } else if (!game.canStart()) {
+            sender.sendMessage("At least 2 players are required to start a game!");
+
+        } else {
+            game.start(executor.getWorld());
+            sender.sendMessage("Started game");
+        }
 
         return Command.SINGLE_SUCCESS;
     }
