@@ -31,6 +31,9 @@ public final class Deathswap extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (GAME == null) return;
+
+        GAME.reset();
         GAME = null;
     }
 

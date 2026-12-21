@@ -14,6 +14,8 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockType;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.jetbrains.annotations.ApiStatus;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -38,7 +40,7 @@ public class Game {
     //TODO: allow customization and setting saving
     private int minSwapCooldown = 60 * 20;
     private int maxSwapCooldown = 180 * 20;
-    private int untilSwap;
+    private int untilSwap = -1;
 
     public Game() {
         random = new Random();
@@ -60,8 +62,15 @@ public class Game {
         return registry.getTag(key);
     }
 
+    public boolean isOn() {
+        return isOn;
+    }
+
+    public boolean canStart() {
+        return !isOn && players.size() >= 2;
+    }
+
     public void start(World world) {
-        isOn = true;
         init(world);
     }
 
@@ -110,6 +119,7 @@ public class Game {
     }
 
     public void reset() {
+        isOn = false;
         players.addAll(dead);
         dead.clear();
     }
@@ -139,7 +149,6 @@ public class Game {
     }
 
     private void teleport(Player player, Location location) {
-        //TODO: handle passengers
         player.teleport(location);
     }
 
@@ -154,6 +163,10 @@ public class Game {
         if (players.size() <= 1) {
 
         }
+    }
+
+    public boolean isOver() {
+        return players.size() < 2;
     }
 
     private void playerBecameDead(Player player) {
@@ -189,6 +202,18 @@ public class Game {
         nonParticipants.add(player);
 
         playerBecameSpectator(player);
+    }
+
+    public void playerTeleported(PlayerTeleportEvent event) {
+        if (!isOn) return;
+
+        Player player = event.getPlayer();
+        if (!players.contains(player)) return;
+
+        Location from = event.getFrom();
+        Location to = event.getTo();
+
+        if (from.getWorld() != to.getWorld()) event.setCancelled(true);
     }
 
     public boolean isPlaying(Player player) {
