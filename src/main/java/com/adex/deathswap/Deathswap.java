@@ -1,5 +1,6 @@
 package com.adex.deathswap;
 
+import com.adex.deathswap.config.SettingKey;
 import com.adex.deathswap.config.SettingsManager;
 import com.adex.deathswap.game.Game;
 import io.papermc.paper.datapack.Datapack;
@@ -9,8 +10,6 @@ import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.concurrent.atomic.AtomicReference;
 
 public final class Deathswap extends JavaPlugin {
 
@@ -27,18 +26,16 @@ public final class Deathswap extends JavaPlugin {
     public void onEnable() {
         LOGGER.info("Initializing {}", NAME);
 
-        this.settingsManager = new SettingsManager(this);
-        GAME = new Game();
+        settingsManager = new SettingsManager(this);
+        GAME = new Game(settingsManager);
 
-        this.getServer().getPluginManager().registerEvents(new EventListener(), this);
-
-        initGameRules();
+        getServer().getPluginManager().registerEvents(new EventListener(), this);
     }
 
     @Override
     public void onDisable() {
-        if (this.settingsManager != null) {
-            this.settingsManager.saveSync();
+        if (settingsManager != null) {
+            settingsManager.saveSync();
         }
 
         if (GAME == null) return;
@@ -64,14 +61,5 @@ public final class Deathswap extends JavaPlugin {
 
     public SettingsManager getSettingsManager() {
         return settingsManager;
-    }
-
-    private void initGameRules() {
-        Bukkit.getScheduler().runTask(this, () ->
-                this.getServer().getWorlds().forEach(this::initGameRules));
-    }
-
-    private void initGameRules(World world) {
-        world.setGameRule(GameRules.LOCATOR_BAR, false);
     }
 }

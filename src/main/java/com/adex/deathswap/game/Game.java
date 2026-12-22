@@ -1,6 +1,8 @@
 package com.adex.deathswap.game;
 
 import com.adex.deathswap.Deathswap;
+import com.adex.deathswap.config.SettingKey;
+import com.adex.deathswap.config.SettingsManager;
 import com.adex.deathswap.util.Util;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
@@ -10,10 +12,7 @@ import io.papermc.paper.registry.tag.TagKey;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.title.Title;
-import org.bukkit.GameMode;
-import org.bukkit.Location;
-import org.bukkit.Registry;
-import org.bukkit.World;
+import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockType;
 import org.bukkit.entity.Entity;
@@ -31,6 +30,8 @@ import java.util.Random;
 
 public class Game {
 
+    private final SettingsManager settingsManager;
+
     private final HashMap<Player, Location> respawnTeleports;
 
     private final Random random;
@@ -42,6 +43,11 @@ public class Game {
     private final ArrayList<Player> dead;
     private final ArrayList<Player> nonParticipants;
 
+    /**
+     * Must be false when players are teleported to starting locations!
+     * <p>
+     * Otherwise, players from other dimensions will not be teleported if allowDimensionChange is false
+     */
     private boolean isOn;
 
 
@@ -57,13 +63,14 @@ public class Game {
 
     private int startTime = 10_000; // negative value => don't modify time
 
-    //todo CHECK FOR THESE
     private boolean allowDimensionChange = false;
     private boolean removeEntities = true;
     private boolean showLocatorBar = false;
     private boolean instantRespawn = false;
 
-    public Game() {
+    public Game(SettingsManager settingsManager) {
+        this.settingsManager = settingsManager;
+
         respawnTeleports = new HashMap<>();
 
         random = new Random();
@@ -103,6 +110,8 @@ public class Game {
     }
 
     public void start(World world) {
+        loadSettings();
+
         init(world);
     }
 
@@ -154,18 +163,50 @@ public class Game {
         isOn = true;
     }
 
+    /**
+     * Stops the current round and makes all dead players participants
+     */
     public void reset() {
         isOn = false;
         players.addAll(dead);
         dead.clear();
     }
 
+    /**
+     * Stops the current round and removes all players and spectators from the game
+     */
     public void clear() {
         isOn = false;
+
         players.clear();
         dead.clear();
         nonParticipants.clear();
         respawnTeleports.clear();
+    }
+
+    public void loadSettings() {
+        spawnSize = settingsManager.getInt(SettingKey.SPAWN_SIZE);
+
+        minSwapCooldown = settingsManager.getInt(SettingKey.MIN_SWAP_COOLDOWN);
+        maxSwapCooldown = settingsManager.getInt(SettingKey.MAX_SWAP_COOLDOWN);
+
+        startTime = settingsManager.getInt(SettingKey.START_TIME);
+
+
+        allowDimensionChange = settingsManager.getBoolean(SettingKey.ALLOW_DIMENSION_CHANGE);
+        removeEntities = settingsManager.getBoolean(SettingKey.REMOVE_ENTITIES);
+        showLocatorBar = settingsManager.getBoolean(SettingKey.SHOW_LOCATOR_BAR);
+        instantRespawn = settingsManager.getBoolean(SettingKey.INSTANT_RESPAWN);
+
+        updateGameRules();
+    }
+
+    public void updateGameRules() {
+        if (players.isEmpty()) return;
+        World world = players.getFirst().getWorld();
+
+        world.setGameRule(GameRules.LOCATOR_BAR, showLocatorBar);
+        world.setGameRule(GameRules.IMMEDIATE_RESPAWN, instantRespawn);
     }
 
     public void resetSwapCooldown() {
