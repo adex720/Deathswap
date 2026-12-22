@@ -1,6 +1,7 @@
 package com.adex.deathswap;
 
 import com.adex.deathswap.command.CommandManager;
+import com.adex.deathswap.config.SettingsManager;
 import io.papermc.paper.datapack.DatapackRegistrar;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
@@ -16,7 +17,7 @@ public class DeathswapBootstrap implements PluginBootstrap {
     @Override
     public void bootstrap(BootstrapContext context) {
         context.getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
-                event -> CommandManager.register(event.registrar()));
+                event -> CommandManager.register(event.registrar(), SettingsManager::getInstance));
 
         context.getLifecycleManager().registerEventHandler(LifecycleEvents.DATAPACK_DISCOVERY, this::discoverDatapacks);
     }

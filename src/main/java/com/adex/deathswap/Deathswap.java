@@ -1,5 +1,6 @@
 package com.adex.deathswap;
 
+import com.adex.deathswap.config.SettingsManager;
 import com.adex.deathswap.game.Game;
 import io.papermc.paper.datapack.Datapack;
 import org.bukkit.Bukkit;
@@ -8,6 +9,8 @@ import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class Deathswap extends JavaPlugin {
 
@@ -18,10 +21,13 @@ public final class Deathswap extends JavaPlugin {
 
     private static Game GAME = null;
 
+    private SettingsManager settingsManager;
+
     @Override
     public void onEnable() {
         LOGGER.info("Initializing {}", NAME);
 
+        this.settingsManager = new SettingsManager(this);
         GAME = new Game();
 
         this.getServer().getPluginManager().registerEvents(new EventListener(), this);
@@ -31,6 +37,10 @@ public final class Deathswap extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (this.settingsManager != null) {
+            this.settingsManager.saveSync();
+        }
+
         if (GAME == null) return;
 
         GAME.clear();
@@ -49,6 +59,11 @@ public final class Deathswap extends JavaPlugin {
 
     public static Game getGame() {
         return GAME;
+    }
+
+
+    public SettingsManager getSettingsManager() {
+        return settingsManager;
     }
 
     private void initGameRules() {

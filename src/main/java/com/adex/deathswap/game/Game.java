@@ -48,7 +48,7 @@ public class Game {
     private int untilSwap = -1;
 
     // game settings
-    //TODO: allow customization and setting saving
+    // the value of these is only updated when a new round starts
 
     private int spawnSize = 50_000;
 
@@ -57,6 +57,7 @@ public class Game {
 
     private int startTime = 10_000; // negative value => don't modify time
 
+    //todo CHECK FOR THESE
     private boolean allowDimensionChange = false;
     private boolean removeEntities = true;
     private boolean showLocatorBar = false;
