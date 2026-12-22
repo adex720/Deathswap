@@ -1,6 +1,7 @@
 package com.adex.deathswap.game;
 
 import com.adex.deathswap.Deathswap;
+import com.adex.deathswap.util.Util;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
@@ -15,6 +16,8 @@ import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockType;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
@@ -28,13 +31,12 @@ import java.util.Random;
 
 public class Game {
 
-    private final Deathswap deathswap;
-
     private final HashMap<Player, Location> respawnTeleports;
 
     private final Random random;
 
     private final Tag<BlockType> invalidSpawns;
+    private final Tag<EntityType> removeOnSwap;
 
     private final ArrayList<Player> players;
     private final ArrayList<Player> dead;
@@ -42,21 +44,31 @@ public class Game {
 
     private boolean isOn;
 
-    private int spawnSize = 50000;
 
-
-    //TODO: allow customization and setting saving
-    private int minSwapCooldown = 60 * 20;
-    private int maxSwapCooldown = 180 * 20;
     private int untilSwap = -1;
 
-    public Game(Deathswap deathswap) {
-        this.deathswap = deathswap;
+    // game settings
+    //TODO: allow customization and setting saving
+
+    private int spawnSize = 50_000;
+
+    private int minSwapCooldown = 60 * 20;
+    private int maxSwapCooldown = 180 * 20;
+
+    private int startTime = 10_000; // negative value => don't modify time
+
+    private boolean allowDimensionChange = false;
+    private boolean removeEntities = true;
+    private boolean showLocatorBar = false;
+    private boolean instantRespawn = false;
+
+    public Game() {
         respawnTeleports = new HashMap<>();
 
         random = new Random();
 
         invalidSpawns = getInvalidSpawns();
+        removeOnSwap = getRemoveOnTeleport();
 
         players = new ArrayList<>();
         dead = new ArrayList<>();
@@ -69,6 +81,14 @@ public class Game {
     private Tag<BlockType> getInvalidSpawns() {
         TagKey<BlockType> key = TagKey.create(RegistryKey.BLOCK, Key.key(Deathswap.NAME_LOWER_CASE, "invalid_spawns"));
         Registry<BlockType> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.BLOCK);
+
+        return registry.getTag(key);
+    }
+
+    @SuppressWarnings("PatternValidation")
+    private Tag<EntityType> getRemoveOnTeleport() {
+        TagKey<EntityType> key = TagKey.create(RegistryKey.ENTITY_TYPE, Key.key(Deathswap.NAME_LOWER_CASE, "remove_on_swap"));
+        Registry<EntityType> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENTITY_TYPE);
 
         return registry.getTag(key);
     }
@@ -105,22 +125,21 @@ public class Game {
             Block block = world.getBlockAt(x, y, z);
             TypedKey<BlockType> key = TypedKey.create(RegistryKey.BLOCK, block.getType().key());
 
-            if (!invalidSpawns.contains(key)) break;
+            if (!Util.doesTagContain(block.getType().key(), RegistryKey.BLOCK, invalidSpawns)) break;
         }
 
-        Deathswap.LOGGER.info("search: {},{},{}", x, y, z);
         return new Vector3d(x + 0.5d, y + 1, z + 0.5d);
     }
 
     private Location randomStartLocation(Random random, Location current, World world) {
         Vector3d pos = randomValidStartPos(random, world);
 
-        Deathswap.LOGGER.info("found: {}", pos.y);
         return new Location(world, pos.x, pos.y, pos.z, current.getYaw(), current.getPitch());
     }
 
     private void init(World world) {
         respawnTeleports.clear();
+        removeTeleportingEntities();
         resetSwapCooldown();
 
         Collections.shuffle(players);
@@ -130,7 +149,7 @@ public class Game {
             player.setGameMode(GameMode.SURVIVAL);
         }
 
-        world.setTime(10000L);
+        world.setTime(startTime);
         isOn = true;
     }
 
@@ -153,6 +172,8 @@ public class Game {
     }
 
     public void swap() {
+        removeTeleportingEntities();
+
         int playerCount = players.size();
 
         ArrayList<Location> locations = new ArrayList<>(playerCount + 1);
@@ -278,7 +299,7 @@ public class Game {
     }
 
     public void playerTeleported(PlayerTeleportEvent event) {
-        if (!isOn) return;
+        if (allowDimensionChange || !isOn) return;
 
         Player player = event.getPlayer();
         if (!players.contains(player)) return;
@@ -300,6 +321,23 @@ public class Game {
     public boolean isSpectating(Player player) {
         return nonParticipants.contains(player);
     }
+
+
+    /**
+     * Removes teleporting entities (like ender pearls) of participating players
+     */
+    private void removeTeleportingEntities() {
+        if (!removeEntities || players.isEmpty()) return;
+
+        World world = players.getFirst().getWorld();
+        for (Entity entity : world.getEntities()) {
+            EntityType type = entity.getType();
+            if (type != EntityType.PLAYER && Util.doesTagContain(type, RegistryKey.ENTITY_TYPE, removeOnSwap)) {
+                entity.remove();
+            }
+        }
+    }
+
 
     public void setSpawnSize(int spawnSize) {
         this.spawnSize = spawnSize;

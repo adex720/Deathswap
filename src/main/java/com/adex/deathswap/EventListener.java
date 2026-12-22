@@ -35,7 +35,6 @@ public class EventListener implements Listener {
 
     @EventHandler
     public void onPlayerTeleport(PlayerTeleportEvent event) {
-        Deathswap.LOGGER.info("event: {}", event.getTo().y());
         Deathswap.getGame().playerTeleported(event);
     }
 }
