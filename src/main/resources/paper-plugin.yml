@@ -12,11 +12,11 @@ permissions:
     description: Allows changing and reloading game settings
     default: op
   deathswap.game.manage:
-    description: Allows changing and reloading game settings
+    description: Allows managing scoreboard and terminating games
     default: op
   deathswap.game.start:
-    description: Allows changing and reloading game settings
+    description: Allows starting a new round of deathswap
     default: op
   deathswap.game.join:
-    description: Allows changing and reloading game settings
+    description: Allows self to join and leave spectators
     default: true
