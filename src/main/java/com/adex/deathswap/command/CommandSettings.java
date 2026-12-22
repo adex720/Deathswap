@@ -15,10 +15,8 @@ import java.util.function.Supplier;
 
 public class CommandSettings {
 
-    public static LiteralArgumentBuilder<CommandSourceStack> createSettingsBranch(Supplier<SettingsManager> settingsSupplier) {
-
-        // set
-        LiteralArgumentBuilder<CommandSourceStack> setNode = Commands.literal("set");
+    private static LiteralArgumentBuilder<CommandSourceStack> set(Supplier<SettingsManager> settingsSupplier) {
+        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("set");
         for (SettingKey key : SettingKey.values()) {
             LiteralArgumentBuilder<CommandSourceStack> keyBranch = Commands.literal(key.name);
 
@@ -33,8 +31,7 @@ public class CommandSettings {
                                     ctx.getSource().getSender().sendMessage(Component.text(
                                             "Set " + key.name + " to " + value, NamedTextColor.GREEN));
                                     return Command.SINGLE_SUCCESS;
-                                })
-                );
+                                }));
 
                 case SettingKey.Type.INT -> keyBranch.then(
                         Commands.argument("value", IntegerArgumentType.integer(key.minValue, key.maxValue))
@@ -56,38 +53,79 @@ public class CommandSettings {
                                     ctx.getSource().getSender().sendMessage(Component.text(
                                             "Set " + key.name + " to " + val, NamedTextColor.GREEN));
                                     return Command.SINGLE_SUCCESS;
-                                })
-                );
+                                }));
             }
 
-            setNode.then(keyBranch);
+            node.then(keyBranch);
         }
 
-        // get
-        LiteralArgumentBuilder<CommandSourceStack> getNode = Commands.literal("get");
-        for (SettingKey key : SettingKey.values()) {
-            getNode.then(Commands.literal(key.name).executes(ctx -> {
+        return node;
+    }
 
-                Object current = key.type == SettingKey.Type.INT ? settingsSupplier.get().getInt(key) : settingsSupplier.get().getBoolean(key);
+    private static LiteralArgumentBuilder<CommandSourceStack> get(Supplier<SettingsManager> settingsSupplier) {
+        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("get");
+        for (SettingKey key : SettingKey.values()) {
+            node.then(Commands.literal(key.name).executes(ctx -> {
+                SettingsManager settingsManager = settingsSupplier.get();
+
+                Object current = key.type == SettingKey.Type.INT ? settingsManager.getInt(key) : settingsManager.getBoolean(key);
 
                 ctx.getSource().getSender().sendMessage(Component.text(
-                        key.name + " = " + current, NamedTextColor.AQUA));
+                        "Value of " + key.name + " is " + current, NamedTextColor.AQUA));
                 return Command.SINGLE_SUCCESS;
             }));
         }
 
-        // reload
-        LiteralArgumentBuilder<CommandSourceStack> reloadNode = Commands.literal("reload")
+        return node;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> reload(Supplier<SettingsManager> settingsSupplier) {
+        return Commands.literal("reload")
                 .executes(ctx -> {
                     settingsSupplier.get().reload();
                     ctx.getSource().getSender().sendMessage(Component.text(
                             "Reloaded settings from config.yml.", NamedTextColor.GREEN));
                     return Command.SINGLE_SUCCESS;
                 });
+    }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> list(Supplier<SettingsManager> settingsSupplier) {
+        return Commands.literal("list")
+                .executes(ctx -> {
+                    SettingsManager settings = settingsSupplier.get();
+                    var sender = ctx.getSource().getSender();
+
+                    sender.sendMessage(Component.text("=== Deathswap Settings ===", NamedTextColor.GOLD));
+
+                    for (SettingKey key : SettingKey.values()) {
+                        Component line = switch (key.type) {
+                            case BOOLEAN -> {
+                                boolean val = settings.getBoolean(key);
+                                yield Component.text("• " + key.name + ": ", NamedTextColor.GRAY)
+                                        .append(Component.text(String.valueOf(val), val ? NamedTextColor.GREEN : NamedTextColor.RED))
+                                        .append(Component.text(" (default: " + key.defaultValue + ")", NamedTextColor.DARK_GRAY));
+                            }
+                            case INT -> {
+                                String range = (key.minValue == Integer.MIN_VALUE && key.maxValue == Integer.MAX_VALUE)
+                                        ? ""
+                                        : " [" + key.minValue + "–" + key.maxValue + "]";
+                                yield Component.text("• " + key.name + ": ", NamedTextColor.GRAY)
+                                        .append(Component.text(String.valueOf(settings.getInt(key)), NamedTextColor.AQUA))
+                                        .append(Component.text(" (default: " + key.defaultValue + ")" + range, NamedTextColor.DARK_GRAY));
+                            }
+                        };
+                        sender.sendMessage(line);
+                    }
+
+                    return Command.SINGLE_SUCCESS;
+                });
+    }
+
+    public static LiteralArgumentBuilder<CommandSourceStack> createSettingsBranch(Supplier<SettingsManager> settingsSupplier) {
         return Commands.literal("settings")
-                .then(setNode)
-                .then(getNode)
-                .then(reloadNode);
+                .then(set(settingsSupplier))
+                .then(get(settingsSupplier))
+                .then(reload(settingsSupplier))
+                .then(list(settingsSupplier));
     }
 }
