@@ -3,3 +3,20 @@ version: '1.0-SNAPSHOT'
 main: com.adex.deathswap.Deathswap
 bootstrapper: com.adex.deathswap.DeathswapBootstrap
 api-version: '1.21'
+
+permissions:
+  deathswap.settings.view:
+    description: Allows viewing current game settings
+    default: true
+  deathswap.settings.modify:
+    description: Allows changing and reloading game settings
+    default: op
+  deathswap.game.manage:
+    description: Allows changing and reloading game settings
+    default: op
+  deathswap.game.start:
+    description: Allows changing and reloading game settings
+    default: op
+  deathswap.game.join:
+    description: Allows changing and reloading game settings
+    default: true

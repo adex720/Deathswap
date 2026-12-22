@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class CommandManager {
@@ -23,7 +24,11 @@ public class CommandManager {
 
     private static void initialize(Supplier<SettingsManager> settingsSupplier) {
         root
-                .then(start.executes(CommandStart::start))
+                .then(start.executes(GameCommands::start).requires(Permission.GAME_START.req()))
+                .then(reset.executes(GameCommands::reset).requires(Permission.GAME_MANAGE.req()))
+                .then(clear.executes(GameCommands::clear).requires(Permission.GAME_MANAGE.req()))
+                .then(join.executes(GameCommands::join).requires(Permission.GAME_JOIN.req()))
+                .then(leave.executes(GameCommands::leave).requires(Permission.GAME_JOIN.req()))
                 .then(CommandSettings.createSettingsBranch(settingsSupplier));
     }
 
@@ -32,6 +37,24 @@ public class CommandManager {
         initialize(settingsSupplier);
 
         registrar.register(root.build());
+    }
+
+    public enum Permission {
+        SETTINGS_VIEW("settings.view"),
+        SETTINGS_MODIFY("settings.modify"),
+        GAME_MANAGE("game.manage"),
+        GAME_START("game.start"),
+        GAME_JOIN("game.join");
+
+        private final String name;
+
+        Permission(String name) {
+            this.name = name;
+        }
+
+        public Predicate<CommandSourceStack> req() {
+            return src -> src.getSender().hasPermission("deathswap." + name);
+        }
     }
 
 }

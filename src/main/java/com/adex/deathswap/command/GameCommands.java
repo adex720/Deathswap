@@ -8,7 +8,7 @@ import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 
-public class CommandStart {
+public class GameCommands {
 
     public static int start(CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
@@ -31,6 +31,26 @@ public class CommandStart {
             game.start(executor.getWorld());
             sender.sendMessage("Started game");
         }
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int reset(CommandContext<CommandSourceStack> context) {
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int clear(CommandContext<CommandSourceStack> context) {
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int join(CommandContext<CommandSourceStack> context) {
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int leave(CommandContext<CommandSourceStack> context) {
 
         return Command.SINGLE_SUCCESS;
     }

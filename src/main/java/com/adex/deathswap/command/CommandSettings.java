@@ -66,7 +66,7 @@ public class CommandSettings {
             node.then(keyBranch);
         }
 
-        return node;
+        return node.requires(CommandManager.Permission.SETTINGS_MODIFY.req());
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> get(Supplier<SettingsManager> settingsSupplier) {
@@ -83,7 +83,7 @@ public class CommandSettings {
             }));
         }
 
-        return node;
+        return node.requires(CommandManager.Permission.SETTINGS_VIEW.req());
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> reload(Supplier<SettingsManager> settingsSupplier) {
@@ -93,7 +93,8 @@ public class CommandSettings {
                     ctx.getSource().getSender().sendMessage(Component.text(
                             "Reloaded settings from config.yml.", NamedTextColor.GREEN));
                     return Command.SINGLE_SUCCESS;
-                });
+                })
+                .requires(CommandManager.Permission.SETTINGS_MODIFY.req());
     }
 
     private static Component settingDescription(SettingsManager settings, SettingKey key) {
@@ -128,7 +129,8 @@ public class CommandSettings {
                     }
 
                     return Command.SINGLE_SUCCESS;
-                });
+                })
+                .requires(CommandManager.Permission.SETTINGS_VIEW.req());
     }
 
     public static LiteralArgumentBuilder<CommandSourceStack> createSettingsBranch(Supplier<SettingsManager> settingsSupplier) {

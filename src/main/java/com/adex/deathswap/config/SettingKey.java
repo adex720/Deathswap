@@ -2,10 +2,10 @@ package com.adex.deathswap.config;
 
 public enum SettingKey {
 
-    SPAWN_SIZE("spawn-size", 10_000, 0, 1_000_000),
+    SPAWN_SIZE("spawn_size", 10_000, 0, 1_000_000),
 
-    MIN_SWAP_COOLDOWN("min-swap-cooldown", 1 * 60 * 20, 0, 15 * 60 * 20),
-    MAX_SWAP_COOLDOWN("max-swap-cooldown", 3 * 60 * 20, 5 * 20, 15 * 60 * 20),
+    MIN_SWAP_COOLDOWN("min_swap_cooldown", 1 * 60 * 20, 0, 15 * 60 * 20),
+    MAX_SWAP_COOLDOWN("max_swap_cooldown", 3 * 60 * 20, 5 * 20, 15 * 60 * 20),
 
     START_TIME("start_time", 10_000, -1, 24_000),
 
