@@ -12,7 +12,11 @@ import io.papermc.paper.registry.tag.TagKey;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.title.Title;
-import org.bukkit.*;
+import org.bukkit.GameMode;
+import org.bukkit.GameRules;
+import org.bukkit.Location;
+import org.bukkit.Registry;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockType;
 import org.bukkit.entity.Entity;
@@ -28,6 +32,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Random;
 
+@SuppressWarnings("UnstableApiUsage")
 public class Game {
 
     private final SettingsManager settingsManager;

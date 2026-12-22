@@ -1,12 +1,8 @@
 package com.adex.deathswap;
 
-import com.adex.deathswap.config.SettingKey;
 import com.adex.deathswap.config.SettingsManager;
 import com.adex.deathswap.game.Game;
 import io.papermc.paper.datapack.Datapack;
-import org.bukkit.Bukkit;
-import org.bukkit.GameRules;
-import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

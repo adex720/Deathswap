@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 
+@SuppressWarnings("UnstableApiUsage")
 public class DeathswapBootstrap implements PluginBootstrap {
 
     @Override
@@ -24,9 +25,10 @@ public class DeathswapBootstrap implements PluginBootstrap {
 
     private void discoverDatapacks(RegistrarEvent<DatapackRegistrar> event) {
         try {
+            @SuppressWarnings("DataFlowIssue")
             final URI uri = this.getClass().getResource("/deathswap_datapack").toURI();
             event.registrar().discoverPack(uri, "provided");
-        } catch (URISyntaxException | IOException e) {
+        } catch (URISyntaxException | IOException | NullPointerException e) {
             throw new RuntimeException(e);
         }
     }
